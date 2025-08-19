@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pomodoro Timer</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #ff4d4d;
+      color: white;
+    }
+
+    nav {
+      background-color: #b30000;
+      display: flex;
+      justify-content: space-around;
+      padding: 15px 0;
+      position: sticky;
+      top: 0;
+    }
+
+    nav a {
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 16px;
+      transition: 0.3s;
+    }
+
+    nav a:hover {
+      color: #ffd633;
+    }
+
+    .conteudo {
+      padding: 30px;
+      text-align: center;
+    }
+
+    .sessao {
+      display: none;
+    }
+
+    .ativa {
+      display: block;
+    }
+
+    #temporizador {
+      font-size: 80px;
+      margin: 20px 0;
+    }
+
+    button {
+      background-color: white;
+      color: #b30000;
+      border: none;
+      padding: 12px 20px;
+      margin: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background-color: #ffd633;
+      color: black;
+    }
+
+    input, select, textarea {
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      margin: 5px;
+      width: 250px;
+      max-width: 90%;
+    }
+
+    textarea {
+      resize: none;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      background: white;
+      color: black;
+      margin: 8px auto;
+      padding: 12px;
+      border-radius: 8px;
+      max-width: 400px;
+      text-align: left;
+    }
+
+    canvas {
+      background: white;
+      border-radius: 8px;
+      padding: 10px;
+      max-width: 500px;
+      margin: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="#" onclick="mostrar('pagina-temporizador')">Temporizador</a>
+    <a href="#" onclick="mostrar('pagina-tarefas')">Tarefas</a>
+    <a href="#" onclick="mostrar('pagina-estatisticas')">Estatísticas</a>
+    <a href="#" onclick="mostrar('pagina-configuracoes')">Configurações</a>
+    <a href="#" onclick="mostrar('pagina-reportar')">Reportar</a>
+  </nav>
+
+  <div class="conteudo">
+    <div id="pagina-temporizador" class="sessao ativa">
+      <h1>Pomodoro</h1>
+      <div id="temporizador">25:00</div>
+      <button onclick="iniciar()">Iniciar</button>
+      <button onclick="pausar()">Pausar</button>
+      <button onclick="reiniciar()">Reiniciar</button>
+      <br>
+      <select id="tipo-tempo" onchange="mudarTipo()">
+        <option value="25">Pomodoro - 25min</option>
+        <option value="5">Pausa curta - 5min</option>
+        <option value="15">Pausa longa - 15min</option>
+      </select>
+      <audio id="alarme" src="https://www.soundjay.com/button/beep-07.wav"></audio>
+    </div>
+
+    <div id="pagina-tarefas" class="sessao">
+      <h1>Tarefas</h1>
+      <input type="text" id="nova-tarefa" placeholder="Digite sua tarefa...">
+      <button onclick="adicionarTarefa()">Adicionar</button>
+      <ul id="lista-tarefas"></ul>
+    </div>
+
+    <div id="pagina-estatisticas" class="sessao">
+      <h1>Estatísticas</h1>
+      <canvas id="grafico" width="400" height="200"></canvas>
+    </div>
+
+    <div id="pagina-configuracoes" class="sessao">
+      <h1>Configurações</h1>
+      <label>Tempo do Pomodoro: <input type="number" id="tempo-pomodoro" value="25"></label><br>
+      <label>Pausa Curta: <input type="number" id="tempo-curta" value="5"></label><br>
+      <label>Pausa Longa: <input type="number" id="tempo-longa" value="15"></label><br>
+      <button onclick="salvarConfiguracoes()">Salvar</button>
+    </div>
+
+    <div id="pagina-reportar" class="sessao">
+      <h1>Reportar Problema</h1>
+      <textarea rows="5" placeholder="Descreva o problema..."></textarea><br>
+      <button>Enviar</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    let tempoRestante = 25 * 60
+    let intervalo = null
+    let tipoAtual = "pomodoro"
+
+    function mostrar(id) {
+      document.querySelectorAll('.sessao').forEach(s => s.classList.remove('ativa'))
+      document.getElementById(id).classList.add('ativa')
+    }
+
+    function atualizar() {
+      let minutos = Math.floor(tempoRestante / 60)
+      let segundos = tempoRestante % 60
+      document.getElementById("temporizador").innerText = 
+        (minutos < 10 ? "0" : "") + minutos + ":" + (segundos < 10 ? "0" : "") + segundos
+      if (tempoRestante <= 0) {
+        parar()
+        document.getElementById("alarme").play()
+      }
+    }
+
+    function iniciar() {
+      if (!intervalo) {
+        intervalo = setInterval(() => {
+          tempoRestante--
+          atualizar()
+        }, 1000)
+      }
+    }
+
+    function pausar() {
+      clearInterval(intervalo)
+      intervalo = null
+    }
+
+    function reiniciar() {
+      parar()
+      if (tipoAtual === "pomodoro") tempoRestante = document.getElementById("tempo-pomodoro").value * 60
+      if (tipoAtual === "curta") tempoRestante = document.getElementById("tempo-curta").value * 60
+      if (tipoAtual === "longa") tempoRestante = document.getElementById("tempo-longa").value * 60
+      atualizar()
+    }
+
+    function parar() {
+      clearInterval(intervalo)
+      intervalo = null
+    }
+
+    function mudarTipo() {
+      let valor = document.getElementById("tipo-tempo").value
+      if (valor == 25) tipoAtual = "pomodoro"
+      if (valor == 5) tipoAtual = "curta"
+      if (valor == 15) tipoAtual = "longa"
+      tempoRestante = valor * 60
+      atualizar()
+    }
+
+    function salvarConfiguracoes() {
+      if (tipoAtual === "pomodoro") tempoRestante = document.getElementById("tempo-pomodoro").value * 60
+      if (tipoAtual === "curta") tempoRestante = document.getElementById("tempo-curta").value * 60
+      if (tipoAtual === "longa") tempoRestante = document.getElementById("tempo-longa").value * 60
+      atualizar()
+      alert("Configurações salvas!")
+    }
+
+    function adicionarTarefa() {
+      let entrada = document.getElementById("nova-tarefa")
+      let texto = entrada.value.trim()
+      if (texto === "") return
+      let li = document.createElement("li")
+      li.innerText = texto
+      document.getElementById("lista-tarefas").appendChild(li)
+      entrada.value = ""
+    }
+
+    const ctx = document.getElementById('grafico')
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Pomodoros', 'Pausas Curtas', 'Pausas Longas'],
+        datasets: [{
+          label: 'Sessões Concluídas',
+          data: [5, 3, 2],
+          backgroundColor: ['#ffd633', '#66ccff', '#66ff66']
+        }]
+      }
+    })
+
+    atualizar()
+  </script>
+</body>
+</html>
